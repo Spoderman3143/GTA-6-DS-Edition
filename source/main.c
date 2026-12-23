@@ -19,7 +19,7 @@ int main(void)
     // Draw the map
     for (int y = 0; y < 15; y++)
     {
-        consoleSetCursorPosition(0, y + 4);
+        consoleSetCursor(NULL,
 
         for (int x = 0; x < 32; x++)
         {
@@ -36,8 +36,7 @@ int main(void)
     iprintf("D-PAD: MOVE CHARACTER");
 
     // Draw the player
-    consoleSetCursorPosition(playerX, playerY + 4);
-    iprintf("@");
+consoleSetCursor(NULL, 0, y + 4);    iprintf("@");
 
     while (1)
     {
