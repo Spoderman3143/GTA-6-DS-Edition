@@ -6,6 +6,6 @@
 
 void renderInit(void);
 void renderDrawTop(const Player *player);
-PrintConsole *renderBottomConsole(void);
+void renderDrawBottom(const Player *player);
 
 #endif
