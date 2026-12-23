@@ -19,7 +19,7 @@ int main(void)
     // Draw the map
     for (int y = 0; y < 15; y++)
     {
-        consoleSetCursor(NULL,
+        iprintf("\x1b[%d;1H", y + 4);
 
         for (int x = 0; x < 32; x++)
         {
@@ -32,11 +32,11 @@ int main(void)
         }
     }
 
-    iprintf("\n");
+    iprintf("\x1b[20;1H");
     iprintf("D-PAD: MOVE CHARACTER");
 
-    // Draw the player
-consoleSetCursor(NULL, 0, y + 4);    iprintf("@");
+    // Draw player
+    iprintf("\x1b[11;16H@");
 
     while (1)
     {
@@ -58,14 +58,10 @@ consoleSetCursor(NULL, 0, y + 4);    iprintf("@");
         if ((keys & KEY_DOWN) && playerY < 13)
             playerY++;
 
-        // Only update the screen when the player moves
         if (oldX != playerX || oldY != playerY)
         {
-            consoleSetCursorPosition(oldX, oldY + 4);
-            iprintf(" ");
-
-            consoleSetCursorPosition(playerX, playerY + 4);
-            iprintf("@");
+            iprintf("\x1b[%d;%dH ", oldY + 4, oldX + 1);
+            iprintf("\x1b[%d;%dH@", playerY + 4, playerX + 1);
         }
 
         swiWaitForVBlank();
