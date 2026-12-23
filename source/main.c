@@ -4,22 +4,32 @@
 
 int main(void)
 {
-    consoleDemoInit();
+    // Set up the top screen
+    static PrintConsole topConsole;
+
+    videoSetMode(MODE_0_2D);
+    vramSetBankA(VRAM_A_MAIN_BG);
+
+    consoleInit(&topConsole, 0, BgType_Text4bpp,
+                BgSize_T_256x256, 31, 0, true, true);
+
+    // Set up the bottom touchscreen
+    PrintConsole *bottomConsole = consoleDemoInit();
 
     int playerX = 15;
     int playerY = 7;
 
-    // Draw the screen once
+    // TOP SCREEN: GAMEPLAY
+    consoleSelect(&topConsole);
     consoleClear();
 
     iprintf("GTA 6 DS EDITION\n");
     iprintf("------------------------------\n");
-    iprintf("VICE CITY - FIRST TEST BUILD\n");
+    iprintf("VICE CITY\n\n");
 
-    // Draw the map
     for (int y = 0; y < 15; y++)
     {
-        iprintf("\x1b[%d;1H", y + 4);
+        iprintf("\x1b[%d;1H", y + 5);
 
         for (int x = 0; x < 32; x++)
         {
@@ -32,12 +42,42 @@ int main(void)
         }
     }
 
-    iprintf("\x1b[20;1H");
-    iprintf("D-PAD: MOVE CHARACTER");
+    iprintf("\x1b[22;1H D-PAD: MOVE");
 
-    // Draw player
-    iprintf("\x1b[11;16H@");
+    iprintf("\x1b[12;17H@");
 
+    // BOTTOM SCREEN: MAP
+    consoleSelect(bottomConsole);
+    consoleClear();
+
+    iprintf("VICE CITY GPS\n");
+    iprintf("------------------------------\n\n");
+    iprintf("      YOUR LOCATION\n\n");
+
+    for (int y = 0; y < 8; y++)
+    {
+        iprintf("\x1b[%d;9H", y + 7);
+
+        for (int x = 0; x < 16; x++)
+        {
+            if (x == 0 || x == 15 || y == 0 || y == 7)
+                iprintf("#");
+            else
+                iprintf(".");
+        }
+    }
+
+    iprintf("\x1b[17;1H");
+    iprintf("GPS: ACTIVE\n");
+    iprintf("PLAYER: @");
+
+    int mapX = 8 + playerX / 2;
+    int mapY = 7 + playerY / 2;
+
+    consoleSelect(bottomConsole);
+    iprintf("\x1b[%d;%dH@", mapY, mapX + 1);
+
+    // GAME LOOP
     while (1)
     {
         scanKeys();
@@ -60,8 +100,23 @@ int main(void)
 
         if (oldX != playerX || oldY != playerY)
         {
-            iprintf("\x1b[%d;%dH ", oldY + 4, oldX + 1);
-            iprintf("\x1b[%d;%dH@", playerY + 4, playerX + 1);
+            // Update gameplay screen
+            consoleSelect(&topConsole);
+
+            iprintf("\x1b[%d;%dH ", oldY + 5, oldX + 1);
+            iprintf("\x1b[%d;%dH@", playerY + 5, playerX + 1);
+
+            // Update GPS screen
+            consoleSelect(bottomConsole);
+
+            int oldMapX = 8 + oldX / 2;
+            int oldMapY = 7 + oldY / 2;
+
+            int newMapX = 8 + playerX / 2;
+            int newMapY = 7 + playerY / 2;
+
+            iprintf("\x1b[%d;%dH.", oldMapY, oldMapX + 1);
+            iprintf("\x1b[%d;%dH@", newMapY, newMapX + 1);
         }
 
         swiWaitForVBlank();
