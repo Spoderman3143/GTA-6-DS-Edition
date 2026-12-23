@@ -4,17 +4,23 @@
 
 int main(void)
 {
-    // Set up the top screen
     static PrintConsole topConsole;
+    static PrintConsole bottomConsole;
 
+    // Initialize both display engines
     videoSetMode(MODE_0_2D);
-    vramSetBankA(VRAM_A_MAIN_BG);
+    videoSetModeSub(MODE_0_2D);
 
+    vramSetBankA(VRAM_A_MAIN_BG);
+    vramSetBankC(VRAM_C_SUB_BG);
+
+    // Top screen
     consoleInit(&topConsole, 0, BgType_Text4bpp,
                 BgSize_T_256x256, 31, 0, true, true);
 
-    // Set up the bottom touchscreen
-    PrintConsole *bottomConsole = consoleDemoInit();
+    // Bottom screen
+    consoleInit(&bottomConsole, 0, BgType_Text4bpp,
+                BgSize_T_256x256, 22, 3, false, true);
 
     int playerX = 15;
     int playerY = 7;
@@ -25,7 +31,7 @@ int main(void)
 
     iprintf("GTA 6 DS EDITION\n");
     iprintf("------------------------------\n");
-    iprintf("VICE CITY\n\n");
+    iprintf("VICE CITY\n");
 
     for (int y = 0; y < 15; y++)
     {
@@ -43,11 +49,10 @@ int main(void)
     }
 
     iprintf("\x1b[22;1H D-PAD: MOVE");
-
     iprintf("\x1b[12;17H@");
 
-    // BOTTOM SCREEN: MAP
-    consoleSelect(bottomConsole);
+    // BOTTOM SCREEN: GPS
+    consoleSelect(&bottomConsole);
     consoleClear();
 
     iprintf("VICE CITY GPS\n");
@@ -67,14 +72,11 @@ int main(void)
         }
     }
 
-    iprintf("\x1b[17;1H");
-    iprintf("GPS: ACTIVE\n");
-    iprintf("PLAYER: @");
+    iprintf("\x1b[17;1H GPS: ACTIVE");
 
     int mapX = 8 + playerX / 2;
     int mapY = 7 + playerY / 2;
 
-    consoleSelect(bottomConsole);
     iprintf("\x1b[%d;%dH@", mapY, mapX + 1);
 
     // GAME LOOP
@@ -100,14 +102,11 @@ int main(void)
 
         if (oldX != playerX || oldY != playerY)
         {
-            // Update gameplay screen
             consoleSelect(&topConsole);
-
             iprintf("\x1b[%d;%dH ", oldY + 5, oldX + 1);
             iprintf("\x1b[%d;%dH@", playerY + 5, playerX + 1);
 
-            // Update GPS screen
-            consoleSelect(bottomConsole);
+            consoleSelect(&bottomConsole);
 
             int oldMapX = 8 + oldX / 2;
             int oldMapY = 7 + oldY / 2;
