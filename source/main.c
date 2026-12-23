@@ -13,48 +13,55 @@ static PrintConsole bottomConsole;
 int playerX = 8;
 int playerY = 12;
 
-// Generate the city layout
 char getTile(int x, int y)
 {
     if (x < 0 || y < 0 || x >= WORLD_W || y >= WORLD_H)
         return '#';
 
-    // Ocean and beach on the east side
     if (x >= 54)
         return '~';
 
     if (x >= 51)
         return '=';
 
-    // Roads running through the city
     if (x % 16 == 7 || x % 16 == 8)
         return '.';
 
     if (y % 12 == 5 || y % 12 == 6)
         return '.';
 
-    // Parks
     if ((x >= 18 && x <= 22 && y >= 15 && y <= 19) ||
         (x >= 35 && x <= 39 && y >= 28 && y <= 32))
         return 'P';
 
-    // Buildings
     return '#';
 }
 
-// Characters displayed for each tile
-char displayTile(char tile)
+// Pick a color for each type of terrain
+int getTileColor(char tile)
 {
-    if (tile == '#') return '#';
-    if (tile == '.') return '.';
-    if (tile == '~') return '~';
-    if (tile == '=') return '=';
-    if (tile == 'P') return '+';
-
-    return ' ';
+    switch (tile)
+    {
+        case '#': return 37; // Buildings: white/gray
+        case '.': return 33; // Roads: yellow
+        case '~': return 36; // Water: cyan
+        case '=': return 33; // Beach: yellow
+        case 'P': return 32; // Parks: green
+        default: return 37;
+    }
 }
 
-// Keep the camera inside the world
+char displayTile(char tile)
+{
+    if (tile == 'P') return '+';
+    return tile;
+}
+
+void drawColoredTile(char tile)
+{
+    iprintf("\x1b[%dm%c", getTileColor(tile), displayTile(tile));
+}
+
 int getCameraX(void)
 {
     int camera = playerX - SCREEN_W / 2;
@@ -77,7 +84,6 @@ int getCameraY(void)
     return camera;
 }
 
-// Draw the area surrounding the player
 void drawCity(void)
 {
     int cameraX = getCameraX();
@@ -86,7 +92,7 @@ void drawCity(void)
     consoleSelect(&topConsole);
     consoleClear();
 
-    iprintf("GTA 6 DS EDITION - VICE CITY");
+    iprintf("\x1b[37mGTA 6 DS EDITION - VICE CITY");
 
     for (int y = 0; y < SCREEN_H; y++)
     {
@@ -95,24 +101,26 @@ void drawCity(void)
         for (int x = 0; x < SCREEN_W; x++)
         {
             char tile = getTile(cameraX + x, cameraY + y);
-            iprintf("%c", displayTile(tile));
+            drawColoredTile(tile);
         }
     }
 
     int screenX = playerX - cameraX;
     int screenY = playerY - cameraY;
 
+    iprintf("\x1b[31m");
     iprintf("\x1b[%d;%dH@", screenY + 2, screenX + 1);
+
+    iprintf("\x1b[37m");
     iprintf("\x1b[24;1H D-PAD: EXPLORE VICE CITY");
 }
 
-// Draw a small GPS map
 void drawGPS(void)
 {
     consoleSelect(&bottomConsole);
     consoleClear();
 
-    iprintf("VICE CITY GPS");
+    iprintf("\x1b[37mVICE CITY GPS");
     iprintf("\x1b[2;1H------------------------------");
     iprintf("\x1b[3;1H YOUR LOCATION");
 
@@ -123,15 +131,17 @@ void drawGPS(void)
         for (int x = 0; x < 16; x++)
         {
             char tile = getTile(x * 4 + 2, y * 4 + 2);
-            iprintf("%c", displayTile(tile));
+            drawColoredTile(tile);
         }
     }
 
     int gpsX = playerX / 4;
     int gpsY = playerY / 4;
 
+    iprintf("\x1b[31m");
     iprintf("\x1b[%d;%dH@", gpsY + 4, gpsX + 8);
 
+    iprintf("\x1b[37m");
     iprintf("\x1b[18;1H GPS: ACTIVE");
     iprintf("\x1b[19;1H LOCATION: VICE CITY");
 }
@@ -176,7 +186,6 @@ int main(void)
 
         char destination = getTile(newX, newY);
 
-        // Buildings and water block movement
         if (destination != '#' && destination != '~')
         {
             if (newX != playerX || newY != playerY)
