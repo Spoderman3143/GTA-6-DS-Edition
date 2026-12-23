@@ -2,44 +2,117 @@
 #include <nds.h>
 #include <stdio.h>
 
+#define MAP_WIDTH 32
+#define MAP_HEIGHT 24
+
 static PrintConsole topConsole;
 static PrintConsole bottomConsole;
 
-// Returns the correct character for the top-screen map.
-char getTopTile(int x, int y)
-{
-    if (x == 0 || x == 31 || y == 0 || y == 14)
-        return '#';
+int playerX = 15;
+int playerY = 12;
 
-    if (y == 5 || y == 10)
-        return '.';
+// Vice City map tiles
+// # = buildings
+// . = roads
+// ~ = water
+// = = beach
+// P = parks
+const char *cityMap[MAP_HEIGHT] = {
+    "################################",
+    "#....#...........#.............#",
+    "#....#...........#.............#",
+    "#....#....P......#.......~~~~~~#",
+    "#....#...........#.......~~~~~~#",
+    "#....########.####.......~~~~~~#",
+    "#..............##........~~~~~~#",
+    "#..P...........##........~~~~~~#",
+    "#..............##........~~~~~~#",
+    "########.########........~~~~~~#",
+    "#...............#........~~~~~~#",
+    "#...............#........~~~~~~#",
+    "#....P..........#........~~~~~~#",
+    "#...............#........~~~~~~#",
+    "#...............########.#######",
+    "#...............=..............#",
+    "#...............=..............#",
+    "#...............=....P.........#",
+    "#...............=..............#",
+    "#...............=..............#",
+    "#...............=..............#",
+    "#...............=..............#",
+    "#..............................#",
+    "################################"
+};
+
+// Convert a map tile into a display character
+char getTile(int x, int y)
+{
+    char tile = cityMap[y][x];
+
+    if (tile == '#') return '#';
+    if (tile == '.') return '.';
+    if (tile == '~') return '~';
+    if (tile == '=') return '=';
+    if (tile == 'P') return '+';
 
     return ' ';
 }
 
-// Draws the top-screen tile underneath the player.
-void drawTopTile(int x, int y)
+// Draw the full city map on the top screen
+void drawCity(void)
 {
     consoleSelect(&topConsole);
-    iprintf("\x1b[%d;%dH%c", y + 5, x + 1, getTopTile(x, y));
+    consoleClear();
+
+    iprintf("GTA 6 DS EDITION - VICE CITY\n");
+
+    for (int y = 0; y < MAP_HEIGHT; y++)
+    {
+        iprintf("\x1b[%d;1H", y + 2);
+
+        for (int x = 0; x < MAP_WIDTH; x++)
+            iprintf("%c", getTile(x, y));
+    }
+
+    iprintf("\x1b[24;1H D-PAD: EXPLORE");
+    iprintf("\x1b[%d;%dH@", playerY + 2, playerX + 1);
 }
 
-// Keeps the bottom-screen player marker inside the border.
-int getMapX(int x)
+// Draw the GPS map on the bottom screen
+void drawGPS(void)
 {
-    return 10 + (x * 13) / 30;
-}
+    consoleSelect(&bottomConsole);
+    consoleClear();
 
-int getMapY(int y)
-{
-    return 8 + ((y - 1) * 5) / 12;
+    iprintf("VICE CITY GPS\n");
+    iprintf("------------------------------\n");
+
+    for (int y = 0; y < MAP_HEIGHT; y += 2)
+    {
+        iprintf("\x1b[%d;1H", (y / 2) + 4);
+
+        for (int x = 0; x < MAP_WIDTH; x += 2)
+        {
+            char tile = cityMap[y][x];
+
+            if (tile == '#') iprintf("#");
+            else if (tile == '~') iprintf("~");
+            else if (tile == '=') iprintf("=");
+            else if (tile == 'P') iprintf("+");
+            else iprintf(".");
+        }
+    }
+
+    iprintf("\x1b[19;1H GPS: ACTIVE");
+    iprintf("\x1b[20;1H LOCATION: VICE CITY");
+
+    iprintf("\x1b[%d;%dH@", (playerY / 2) + 4, (playerX / 2) + 1);
 }
 
 int main(void)
 {
     videoSetMode(MODE_0_2D);
     videoSetModeSub(MODE_0_2D);
-
     lcdMainOnTop();
 
     vramSetBankA(VRAM_A_MAIN_BG);
@@ -51,96 +124,31 @@ int main(void)
     consoleInit(&bottomConsole, 0, BgType_Text4bpp,
                 BgSize_T_256x256, 22, 3, false, true);
 
-    int playerX = 15;
-    int playerY = 7;
+    drawCity();
+    drawGPS();
 
-    // TOP SCREEN
-    consoleSelect(&topConsole);
-    consoleClear();
-
-    iprintf("GTA 6 DS EDITION\n");
-    iprintf("------------------------------\n");
-    iprintf("VICE CITY\n");
-
-    for (int y = 0; y < 15; y++)
-    {
-        iprintf("\x1b[%d;1H", y + 5);
-
-        for (int x = 0; x < 32; x++)
-            iprintf("%c", getTopTile(x, y));
-    }
-
-    iprintf("\x1b[22;1H D-PAD: MOVE");
-    iprintf("\x1b[%d;%dH@", playerY + 5, playerX + 1);
-
-    // BOTTOM SCREEN
-    consoleSelect(&bottomConsole);
-    consoleClear();
-
-    iprintf("VICE CITY GPS\n");
-    iprintf("------------------------------\n\n");
-    iprintf("      YOUR LOCATION\n\n");
-
-    for (int y = 0; y < 8; y++)
-    {
-        iprintf("\x1b[%d;9H", y + 7);
-
-        for (int x = 0; x < 16; x++)
-        {
-            if (x == 0 || x == 15 || y == 0 || y == 7)
-                iprintf("#");
-            else
-                iprintf(".");
-        }
-    }
-
-    iprintf("\x1b[17;1H GPS: ACTIVE");
-
-    int mapX = getMapX(playerX);
-    int mapY = getMapY(playerY);
-
-    iprintf("\x1b[%d;%dH@", mapY, mapX + 1);
-
-    // GAME LOOP
     while (1)
     {
         scanKeys();
         int keys = keysDownRepeat();
 
-        int oldX = playerX;
-        int oldY = playerY;
+        int newX = playerX;
+        int newY = playerY;
 
-        if ((keys & KEY_LEFT) && playerX > 1)
-            playerX--;
+        if ((keys & KEY_LEFT) && playerX > 1) newX--;
+        if ((keys & KEY_RIGHT) && playerX < MAP_WIDTH - 2) newX++;
+        if ((keys & KEY_UP) && playerY > 1) newY--;
+        if ((keys & KEY_DOWN) && playerY < MAP_HEIGHT - 2) newY++;
 
-        if ((keys & KEY_RIGHT) && playerX < 30)
-            playerX++;
-
-        if ((keys & KEY_UP) && playerY > 1)
-            playerY--;
-
-        if ((keys & KEY_DOWN) && playerY < 13)
-            playerY++;
-
-        if (oldX != playerX || oldY != playerY)
+        // Don't allow walking through buildings or water
+        if (cityMap[newY][newX] != '#' &&
+            cityMap[newY][newX] != '~')
         {
-            // Restore the correct tile on the top screen.
-            drawTopTile(oldX, oldY);
+            playerX = newX;
+            playerY = newY;
 
-            // Draw the player in the new position.
-            consoleSelect(&topConsole);
-            iprintf("\x1b[%d;%dH@", playerY + 5, playerX + 1);
-
-            // Update the GPS marker.
-            int oldMapX = getMapX(oldX);
-            int oldMapY = getMapY(oldY);
-
-            int newMapX = getMapX(playerX);
-            int newMapY = getMapY(playerY);
-
-            consoleSelect(&bottomConsole);
-            iprintf("\x1b[%d;%dH.", oldMapY, oldMapX + 1);
-            iprintf("\x1b[%d;%dH@", newMapY, newMapX + 1);
+            drawCity();
+            drawGPS();
         }
 
         swiWaitForVBlank();
