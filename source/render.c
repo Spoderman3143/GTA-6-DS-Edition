@@ -36,26 +36,23 @@ PrintConsole *renderBottomConsole(void)
 void renderDrawTop(const Player *player)
 {
     int cameraX = player->x - 16;
-    int cameraY = player->y - 12;
+    int cameraY = player->y - 11;
 
-    if (cameraX < 0)
-        cameraX = 0;
-
-    if (cameraY < 0)
-        cameraY = 0;
+    if (cameraX < 0) cameraX = 0;
+    if (cameraY < 0) cameraY = 0;
 
     if (cameraX > MAP_WIDTH - 32)
         cameraX = MAP_WIDTH - 32;
 
-    if (cameraY > MAP_HEIGHT - 24)
-        cameraY = MAP_HEIGHT - 24;
+    if (cameraY > MAP_HEIGHT - 23)
+        cameraY = MAP_HEIGHT - 23;
 
     consoleSelect(&topConsole);
     consoleClear();
 
     iprintf("VICE CITY - GTA 6 DS\n");
 
-    for (int y = 0; y < 23; y++)
+    for (int y = 0; y < 22; y++)
     {
         for (int x = 0; x < 32; x++)
         {
@@ -64,13 +61,9 @@ void renderDrawTop(const Player *player)
 
             if (worldX == player->x &&
                 worldY == player->y)
-            {
                 iprintf("@");
-            }
             else
-            {
                 iprintf("%c", mapGetSymbol(worldX, worldY));
-            }
         }
 
         iprintf("\n");
