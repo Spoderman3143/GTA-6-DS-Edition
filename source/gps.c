@@ -25,13 +25,9 @@ void gpsDraw(const Player *player)
             int worldY = startY + (y * 2);
 
             if (x == 16 && y == 11)
-            {
                 iprintf("@");
-            }
             else
-            {
                 iprintf("%c", mapGetSymbol(worldX, worldY));
-            }
         }
 
         iprintf("\n");
